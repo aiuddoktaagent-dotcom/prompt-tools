@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+<meta charset="utf-8">
+<title>ডিজাইন প্রম্পট জেনারেটর</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+:root{--bg:#f6f7fb;--card:#fff;--tx:#14161f;--mut:#5b6072;--br:#d9dce6;--ac:#6d28d9;--ac2:#fff}
+@media (prefers-color-scheme:dark){:root{--bg:#11131a;--card:#1b1e29;--tx:#eceef5;--mut:#9aa0b4;--br:#33384a;--ac:#a78bfa;--ac2:#14161f}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--tx);font-family:"Hind Siliguri","Noto Sans Bengali",system-ui,sans-serif;line-height:1.6}
+main{max-width:720px;margin:0 auto;padding:20px 16px 40px}
+h1{font-size:1.5rem;margin:8px 0 4px}
+p.sub{color:var(--mut);margin:0 0 16px}
+.card{background:var(--card);border:1px solid var(--br);border-radius:14px;padding:16px;margin-bottom:14px}
+label{display:block;font-weight:600;margin:12px 0 4px;font-size:.95rem}
+input,textarea,select{width:100%;padding:10px 12px;border:1px solid var(--br);border-radius:10px;background:var(--bg);color:var(--tx);font:inherit}
+textarea{min-height:76px;resize:vertical}
+button{font:inherit;border:0;border-radius:10px;padding:12px 16px;cursor:pointer;background:var(--ac);color:var(--ac2);font-weight:700}
+button.sec{background:transparent;color:var(--tx);border:1px solid var(--br)}
+button:disabled{opacity:.5;cursor:not-allowed}
+.row{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}
+.row>button{flex:1}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+@media(max-width:520px){.grid{grid-template-columns:1fr}}
+#out{white-space:pre-wrap;word-break:break-word;font-family:ui-monospace,Menlo,monospace;font-size:.85rem;background:var(--bg);border:1px solid var(--br);border-radius:10px;padding:12px;max-height:60vh;overflow:auto}
+.tag{display:inline-block;background:var(--ac);color:var(--ac2);padding:2px 10px;border-radius:99px;font-size:.8rem;font-weight:700}
+#msg{color:var(--mut);font-size:.9rem;margin-top:8px}
+</style>
+</head>
+<body>
+<main>
+<h1>ডিজাইন প্রম্পট জেনারেটর</h1>
+<p class="sub">হেডলাইন ও ইনফো দিন, ১৬:৯ ইমেজ প্রম্পট নিন। প্রম্পট কপি করে ChatGPT-তে পেস্ট করুন।</p><p class="sub" id="left"></p>
+
+<div class="card">
+<label for="h">হেডলাইন (বাংলা) *</label>
+<textarea id="h" placeholder="যেমন: মানুষের সাইকোলজি বুঝুন ১ মিনিটে"></textarea>
+<label for="p">প্রোডাক্ট/সার্ভিসের বর্ণনা</label>
+<textarea id="p" placeholder="যেমন: অনলাইন ডিজিটাল মার্কেটিং কোর্স / হাতে বানানো চামড়ার ব্যাগ"></textarea>
+<div class="grid">
+<div><label for="b">ব্র্যান্ড নাম</label><input id="b"></div>
+<div><label for="ph">ফোন নম্বর</label><input id="ph" inputmode="tel"></div>
+<div><label for="w">ওয়েবসাইট/ফেসবুক লিংক</label><input id="w"></div>
+<div><label for="o">অফার/অন্যান্য ইনফো</label><input id="o"></div>
+</div>
+<label for="s">স্টাইল</label>
+<select id="s"><option value="auto">অটো (আগেরটা বাদ দিয়ে নতুন)</option><option value="S01">S01 – Clean Confusion</option><option value="S02">S02 – Maze & Hourglass</option><option value="S03">S03 – Purple Crowd</option><option value="S04">S04 – Red Study Desk</option><option value="S05">S05 – Red City Pattern</option><option value="S06">S06 – Giant Clock</option><option value="S07">S07 – Heavy Rock</option><option value="S08">S08 – Turtle Skateboard</option><option value="S09">S09 – Money Bag</option><option value="S10">S10 – Sunset Street</option><option value="S11">S11 – Money Hammock</option><option value="S12">S12 – Chaos Content</option><option value="S13">S13 – Emotional Top-View</option></select>
+<div id="imgwrap">
+<label for="f">প্রোডাক্টের ছবি (ঐচ্ছিক)</label>
+<input id="f" type="file" accept="image/*">
+</div>
+<div class="row"><button id="go">প্রম্পট বানান</button></div>
+<div id="msg"></div>
+</div>
+
+<div class="card" id="res" hidden>
+<div style="margin-bottom:8px">ব্যবহৃত স্টাইল: <span class="tag" id="st"></span></div>
+<div id="out"></div>
+<div class="row"><button id="cp">কপি করুন</button><button class="sec" id="again">অন্য স্টাইলে আবার</button></div>
+</div>
+</main>
+
+<script>
+const FREE=5,$=id=>document.getElementById(id);
+let used=0,last="";
+try{used=+localStorage.getItem("used")||0;last=localStorage.getItem("lastStyle")||""}catch(e){}
+function left(){$("left").textContent="ফ্রি প্রম্পট বাকি: "+Math.max(0,FREE-used)+"টি"}left();
+function shrink(file){return new Promise((ok,no)=>{const im=new Image();im.onload=()=>{const m=1024,s=Math.min(1,m/Math.max(im.width,im.height)),c=document.createElement("canvas");c.width=im.width*s;c.height=im.height*s;c.getContext("2d").drawImage(im,0,0,c.width,c.height);ok(c.toDataURL("image/jpeg",.8).split(",")[1])};im.onerror=no;im.src=URL.createObjectURL(file)})}
+async function run(auto){
+ const h=$("h").value.trim();
+ if(!h){$("msg").textContent="হেডলাইন দিন।";return}
+ if(used>=FREE){$("msg").textContent="ফ্রি লিমিট শেষ। আরও প্রম্পটের জন্য যোগাযোগ করুন।";return}
+ if(auto)$("s").value="auto";
+ $("go").disabled=true;$("again").disabled=true;$("msg").textContent="প্রম্পট তৈরি হচ্ছে...";
+ try{
+  let image="";const f=$("f").files[0];if(f)image=await shrink(f);
+  const r=await fetch("/api/generate",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({headline:h,product:$("p").value,brand:$("b").value,phone:$("ph").value,web:$("w").value,offer:$("o").value,style:$("s").value,last,image})});
+  const raw=await r.text();let d={};try{d=JSON.parse(raw)}catch(e){}
+  if(!r.ok||!d.prompt)throw new Error(d.error||("সার্ভার সাড়া দেয়নি (কোড "+r.status+"): "+raw.slice(0,120)));
+  $("res").hidden=false;$("st").textContent=d.style[0]+" – "+d.style[1];$("out").textContent=d.prompt;
+  last=d.style[0];used++;try{localStorage.setItem("lastStyle",last);localStorage.setItem("used",used)}catch(e){}
+  left();$("msg").textContent="তৈরি। পরের বার অটো মোডে অন্য স্টাইল আসবে।";
+ }catch(e){$("msg").textContent=e.message||"সমস্যা হয়েছে, আবার চেষ্টা করুন।"}
+ $("go").disabled=false;$("again").disabled=false;
+}
+$("go").onclick=()=>run(false);$("again").onclick=()=>run(true);
+$("cp").onclick=async()=>{const t=$("out").textContent;
+ try{await navigator.clipboard.writeText(t);$("cp").textContent="কপি হয়েছে ✓"}
+ catch(e){const r=document.createRange();r.selectNodeContents($("out"));const s=getSelection();s.removeAllRanges();s.addRange(r);$("cp").textContent="সিলেক্ট হয়েছে, কপি করুন"}
+ setTimeout(()=>{$("cp").textContent="কপি করুন"},2000)};
+</script>
+</body>
+</html>
